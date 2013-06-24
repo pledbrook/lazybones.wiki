@@ -1,8 +1,10 @@
 Lazybones alone is just a tool that doesn't do much. It needs a solid selection of template packages to make it a compelling solution for developers' day-to-day needs. That's why we try to make it as easy as possible to develop and publish templates. This guide explains how to go about both steps.
 
-## Anatomy of a template
+## Getting started
 
-TODO Complete this, using whatever is useful from the text below the separator
+The first thing you want to do is set up a build for your templates. We only provide support for [Gradle](http://www.gradle.org) at the moment, so that's what we'll be using.
+
+To create a template, all you need to start with is a directory structure matching the type of project you're creating a template for, plus some initial files. 
 
 --
 
