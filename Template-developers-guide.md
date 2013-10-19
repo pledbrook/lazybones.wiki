@@ -75,6 +75,14 @@ We could simply leave the template as it is, but wouldn't it be great if the use
 
 Post-install scripts are executed immediately after a template is unpacked into the new project directory and just before the README is displayed. They are straight Groovy scripts with access to just the core Groovy classes, plus Groovy's `SimpleTemplateEngine` and [Apache Commons IO](http://commons.apache.org/proper/commons-io/) (for making file manipulation easier).
 
+Every script has access to the following properties:
+
+* `targetDir` - a `File` instance representing the root directory of the new project. Treat this as read-only.
+* `fileEncoding` - the encoding used by your template files. You can set this at the start of the script. Defaults to UTF-8.
+* `lazybonesVersion` - a string representing the version of Lazybones the user is running.
+* `lazybonesMajorVersion` - a string representing the first number in the version string, e.g. "1" for "1.2.3".
+* `lazybonesMinorVersion` - a string representing the second number in the version string, e.g. "2" for "1.2.3".
+
 The script also has access to all the public and protected methods and properties defined in the [`LazybonesScript`](https://github.com/pledbrook/lazybones/blob/master/lazybones-app/src/main/groovy/uk/co/cacoethes/lazybones/LazybonesScript.groovy) class. Of particular interest are the `ask()` and `processTemplates()` methods.
 
 `ask()` allows the script to request input from a user, such as 'y' or 'n' for whether to include a particular feature or not. Even better, the user can provide the input on the command line, bypassing the input requests all together.
