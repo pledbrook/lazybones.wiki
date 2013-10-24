@@ -77,7 +77,7 @@ Post-install scripts are executed immediately after a template is unpacked into 
 
 Every script has access to the following properties:
 
-* `targetDir` - a `File` instance representing the root directory of the new project. Treat this as read-only.
+* `targetDir` - a `File` instance (or a string in Lazybones 0.4 and earlier) representing the root directory of the new project. Treat this as read-only. Use `as File` if you want to support all versions of Lazybones, not just 0.5 and above.
 * `fileEncoding` - the encoding used by your template files. You can set this at the start of the script. Defaults to UTF-8.
 * `lazybonesVersion` - a string representing the version of Lazybones the user is running.
 * `lazybonesMajorVersion` - a string representing the first number in the version string, e.g. "1" for "1.2.3".
