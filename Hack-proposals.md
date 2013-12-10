@@ -17,3 +17,9 @@ This is a tool available through [gvm](http://gvmtool.net/) that creates new pro
     Lazybones only allows you to create a project from a single template. There is currently no way to then add extra features to that new project through extra commands/templates. For example, it would be nice to have a command that processes templates to add scaffolding to new DropWizard projects. This is described in issue #86.
 
 ---
+
+## Example of Betamax that works with Grails 2.3.4 / remote control plugin
+
+Lead: [Tomas Lin/tomaslin]
+
+Want to be able to use betamax with the latest version of Grails. Would like to explore how to get the tape loading mechanism to work with Remote Control plugin in functional tests.
