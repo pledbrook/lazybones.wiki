@@ -23,3 +23,12 @@ This is a tool available through [gvm](http://gvmtool.net/) that creates new pro
 Lead: [Tomas Lin/tomaslin]
 
 Want to be able to use betamax with the latest version of Grails. Would like to explore how to get the tape loading mechanism to work with Remote Control plugin in functional tests.
+
+---
+
+## Grapped (groovy-wrapped)
+
+Lead: [Sebastien Arbogast/sarbogast]
+
+A curated referential of Groovy-wrapped java libs with a search engine, code samples, links, tags, ratings, etc.
+This would also be a nice open source grails demo project (more real-world than Petclinic)
