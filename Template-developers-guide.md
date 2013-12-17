@@ -115,6 +115,16 @@ Sorted! And if the user wants to bypass the two `ask`s, he or she can provide va
 
 In other words, you get non-interactive creation of projects from templates.
 
+Another useful method available to post-install scripts is `transformText()`. It's common for scripts to convert strings between camel case (for class names perhaps), lower-case hyphenated (for directory names), and other forms. The `transformText()` method allows you to do just that:
+
+    import uk.co.cacoethes.util.NameType
+
+    def className = "MyClass"
+    def directoryForClass = transformText(className, from: NameType.CAMEL_CASE, to: NameType.HYPHENATED)
+    new File(directoryForClass).mkdirs()
+
+The `from` and `to` arguments are both required and must be one of the `NameType` enum values: `CAMEL_CASE` ("MyClass"), `PROPERTY` ("myClass"), `HYPHENATED` ("my-class"), or `NATURAL` ("My Class")
+
 Once the template is ready, it's time to try it out and publish it.
 
 ### Packaging, installing and publishing
