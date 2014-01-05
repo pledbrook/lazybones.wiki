@@ -192,6 +192,65 @@ to make it available to all and sundry! You can also send an inclusion request f
 
 That's it for the getting started guide. You've created a template, tested it, and finally published it to Bintray. For the rest of the guide we'll look at the template creation in more detail.
 
+## Template engines
+
+The `processTemplates()` method available to post-install scripts allows you to generate files based on templates. By default, any files that match the pattern passed to `processTemplates()` are treated as Groovy templates that can be processed by [SimpleTemplateEngine](http://groovy.codehaus.org/api/groovy/text/SimpleTemplateEngine.html) and those source files are replaced by the processed versions. That's not the end of the story though.
+
+Lazybones allows you to use any template engine that implements Groovy's [TemplateEngine](http://groovy.codehaus.org/api/groovy/text/TemplateEngine.html), meaning that your source templates could be Moustache, Velocity, or anything else. Of course, not every template engine has a Groovy implementation but it's often trivial to create an adapter `TemplateEngine` implementation. For the following examples, we'll use a Handlebars implementation.
+
+The first step to using an alternative template engine is to include the implementation JAR in the post-install script for your project template. Lazybones uses Groovy's `@Grab` annotation for that:
+
+    @Grab(group="uk.co.cacoethes", module="groovy-handlebars-engine", version="0.2")
+    import uk.co.cacoethes.handlebars.HandlebarsTemplateEngine
+
+    registerDefaultEngine new HandlebarsTemplateEngine()
+
+The Handlebars engine JAR is in [jCenter](https://bintray.com/bintray/jcenter) which `@Grab` automatically searches along with Maven Central. If you have the JAR hosted elsewhere, you'll need to use [`@GrabResolver`](http://groovy.codehaus.org/api/groovy/lang/GrabResolver.html).
+
+Once you have the JAR on the script's classpath, you can register the engine. There are several ways to do this depending what you want to do. The above example uses `registerDefaultEngine()` to make the Handlebars template engine the default, which means that any files handled by `processTemplates` will be treated as Handlbars templates rather than Groovy ones.
+
+What if you want to use different engines for different templates though? Or perhaps you prefer to give the source templates a suffix that identifies them as such? In these cases, you can use `registerEngine()`:
+
+    @Grab(group="uk.co.cacoethes", module="groovy-handlebars-engine", version="0.2")
+    import uk.co.cacoethes.handlebars.HandlebarsTemplateEngine
+
+    registerEngine "hbs", new HandlebarsTemplateEngine()
+
+    processTemplates "**/*.groovy", [foo: "bar"]
+
+This method registers a template engine against a specific suffix. If any files match the `processTemplates()` pattern with the addition of the registered suffix, Lazybones will use the corresponding template engine for that file.
+
+So let's say your template project has a `src/main/groovy/org/example/App.groovy.hbs` file. The `App.groovy` part matches the pattern and `hbs` is a registered extension. So that file will be processed by the Handlebars template engine, creating a `src/main/groovy/org/example/App.groovy` file in the target project. Here's a summary of how source template files are processed:
+
+<table>
+  <tr><th>Filename</th><th>Resulting file</th><th>Processing</th></tr>
+  <tr><td>App.groovy</td><td>App.groovy</td><td>Registered default template engine</td></tr>
+  <tr><td>App.groovy.gtpl</td><td>App.groovy</td><td>Groovy template engine</td></tr>
+  <tr><td>App.groovy.hbs</td><td>App.groovy</td><td>Handlebars template engine</td></tr>
+</table>
+
+Lazybones automatically registers the Groovy template engine against the suffix `gtpl`. Also note that you should not include the template suffix in your file pattern. If you try
+
+    processTemplates "**/*.hbs", [foo: "bar"]
+
+then Lazybones will in fact use the default template engine for any source file that has an `hbs` suffix. It's better to use the pattern
+
+    "**/*"
+
+instead, as then any files ending with `hbs` will be processed with the Handlebars template engine. This does raise a problem: the pattern above will match non-template files too, and Lazybones will process those files with the default template engine.
+
+If you do want to take this approach, then you can disable the default template engine:
+
+    @Grab(group="uk.co.cacoethes", module="groovy-handlebars-engine", version="0.2")
+    import uk.co.cacoethes.handlebars.HandlebarsTemplateEngine
+
+    registerEngine "hbs", new HandlebarsTemplateEngine()
+    clearDefaultEngine()
+
+    processTemplates "**/*", [foo: "bar"]
+
+This will ensure that only source files with a registered template suffix get processed. All other files are left untouched.
+
 ## Post install script in-depth
 
 The lazybones.groovy post install script is a generic groovy script with a few extra
