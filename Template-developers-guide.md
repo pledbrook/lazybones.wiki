@@ -49,7 +49,7 @@ The `VERSION` file is required by the build, because that's how the build knows 
 
     1.0-SNAPSHOT
 
-No quotes. No markup. Just the version text. Note that the build excludes this file from the template zip - the version is included in the filename of the zip.
+No quotes. No markup. Just the version text. Note that the build excludes this file from the template zip as the version is included in the zip file's name.
 
 Finally, `README.md` contains some information about the template. Remember that this is displayed immediately after a new project is created from the template, so it should offer some guidance on what the template provides and what steps to take next with the new project. Add this to the file:
 
@@ -161,30 +161,33 @@ Note that you have to specify the version of the template to install, otherwise 
 Once you're happy with the template, you can publish it to a Bintray repository. To do that, you have to configure the build. If you have a look at `build.gradle`, you'll see this section (+ some comments):
 
     lazybones {
-        repositoryUrl = "https://api.bintray.com/content/<account>/<templates-repo>"
-        // ...
+        // Pre version 1.1 of the Lazybones Gradle plugin, you needed
+        // to specify this property:
+        //     repositoryUrl = "https://api.bintray.com/content/<account>/<templates-repo>"
+        // instead of `repositoryName`
+        repositoryName = "<account>/<repo>"             // e.g. "pledbrook/lazybones-templates"
         repositoryUsername = "your_bintray_username"
         repositoryApiKey = "your_bintray_api_key"
     }
 
-As you can see, the URL, username, and API key properties need to be set up properly. You can hard-code the repository URL in the build file (just replace `<account>` and `<templates-repo>` appropriately), but the username and API key shouldn't be included in a file that will probably go into version control.
+As you can see, the repository name, username, and API key properties need to be set up properly. You can hard-code the repository name in the build file (just replace `<account>` and `<repo>` appropriately), but the username and API key shouldn't be included in a file that will probably go into version control.
 
 Instead, create a `gradle.properties` file in the root of the project (not the root of the `simple-java` template, but the overall project directory) and put the following into it:
 
     bintrayUsername=someone
     bintrayApiKey=sfhakfh2948th9ghagh4gh30948g93hg
 
-Of course, put your username and key in there! Then update `build.gradle` with:
+Of course, put your actual username and key in there! Then update `build.gradle` with:
 
     lazybones {
-        repositoryUrl = "..."
+        repositoryName = "..."
         repositoryUsername = project.bintrayUsername
         repositoryApiKey = project.bintrayApiKey
     }
 
 So now the repository credentials are being initialised from the (non-SCM-controlled) properties file.
 
-Before you can successfully publish to Bintray, you of course have to have an account. But you also have to set up both a repository *and a package*. The `publish*` tasks cannot create packages in Bintray because that's not allowed at this moment in time. Once you've done that through the Bintray web interface though, you can run 
+Before you can successfully publish to Bintray, you of course have to have an account. You also have to set up a repository, which you can do through the Bintray web UI. Once that's done, you can run 
 
     ./gradlew publishTemplateSimpleJava
 
@@ -266,7 +269,9 @@ grabbing variables from the command line as well based on the `propertyName`.
 contents in place using Groovy's `SimpleTemplateEngine`.
 
 * `hasFeature(String featureName)` - checks if the script has access to a feature, `hasFeature("ask")` or
-`hasFeature("fileFilter")` would both return true
+`hasFeature("processTemplates")` would both return true
+
+You can get a complete list of the available methods from the [`LazybonesScript` class](/pledbrook/lazybones/blob/master/lazybones-app/src/main/groovy/uk/co/cacoethes/lazybones/LazybonesScript.groovy).
 
 Here is a very simple example `lazybones.groovy` script that asks the user for
 a couple of values and uses those to populate parameters in the template's build
