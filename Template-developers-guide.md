@@ -21,13 +21,13 @@ Lazybones templates are simple zip files containing a directory structure and a 
 
 So let's create a new template Java project with just a Gradle build file and some standard directories. First, create the directory `templates/simple-java/`. This is where our template files are going to go. Inside this new directory, add these files:
 
-* `README.md` - a text file that contains information about the template
-* `VERSION` - a text file containing the current version number of the template
-* `build.gradle` - the build file for building this new project
-* `src/main/java/.retain`
-* `src/main/resources/.retain`
-* `src/test/java/.retain`
-* `src/test/resources/.retain`
+* *README.md* - a text file that contains information about the template
+* *VERSION* - a text file containing the current version number of the template
+* *build.gradle* - the build file for building this new project
+* *src/main/java/.retain*
+* *src/main/resources/.retain*
+* *src/test/java/.retain*
+* *src/test/resources/.retain*
 
 The `.retain` files allow us to include empty directories in both a git repository and the template zip. The build simply excludes `.retain` files when packaging the template while maintaining the directory structure. Note that the `.retain` files can be empty, so a simple `touch src/main/java/.retain` is sufficient.
 
@@ -77,7 +77,8 @@ Post-install scripts are executed immediately after a template is unpacked into 
 
 Every script has access to the following properties:
 
-* `targetDir` - a `File` instance (or a string in Lazybones 0.4 and earlier) representing the root directory of the new project. Treat this as read-only. Use `as File` if you want to support all versions of Lazybones, not just 0.5 and above.
+* `projectDir` - (v0.7+) a `File` instance representing the root directory of the new project. Treat this as read-only. 
+* `targetDir` - (deprecated) a string representing the root directory of the new project. Use this for versions of Lazybones prior to 0.7. Treat as read-only.
 * `fileEncoding` - the encoding used by your template files. You can set this at the start of the script. Defaults to UTF-8.
 * `lazybonesVersion` - a string representing the version of Lazybones the user is running.
 * `lazybonesMajorVersion` - a string representing the first number in the version string, e.g. "1" for "1.2.3".
@@ -191,7 +192,7 @@ Before you can successfully publish to Bintray, you of course have to have an ac
 
     ./gradlew publishTemplateSimpleJava
 
-to make it available to all and sundry! You can also send an inclusion request for your package to `pledbrook/lazybones-templates`. If accepted, your template will automatically appear in the `lazybones list` command.
+to make it available to all and sundry! Don't forget to go to the Bintray UI in order to finalise the publication. You can also send an inclusion request for your package to `pledbrook/lazybones-templates`. If accepted, your template will automatically appear in the `lazybones list` command.
 
 That's it for the getting started guide. You've created a template, tested it, and finally published it to Bintray. For the rest of the guide we'll look at the template creation in more detail.
 
@@ -253,6 +254,108 @@ If you do want to take this approach, then you can disable the default template 
     processTemplates "**/*", [foo: "bar"]
 
 This will ensure that only source files with a registered template suffix get processed. All other files are left untouched.
+
+## Sub-templates (since 0.7)
+
+As long as you are using version 1.1 or later of the Lazybones Gradle plugin, it's very easy to add sub-template support to your project templates. The key points to understand are:
+
+* Sub-templates are similar to project templates but packaged inside a project template zip
+* A sub-template can be included in multiple project templates
+
+Let's say you want to add a sub-template for generating `@Entity` classes in a project created from the simple-java template we introduced earlier. Your starting point is to create a new directory for the sub-template:
+
+    templates/subtmpl-entity
+
+Note that although the sub-template will be going inside the simple-jave template, its directory is at the same level as templates/simple-java. The key is to give the directory name as 'subtmpl-' prefix, as this is what tells the build that it's a sub-template, resulting in subtmpl-entity being excluded from the *AllTemplates tasks.
+
+The contents of a sub-template source directory look a little like a normal project template, except you are unlikely to include as many files and the README is unnecessary. In this case, we want:
+
+* *VERSION* - the file containing the current version of the sub-template
+* *lazybones.groovy* - the post-install script
+* *Entity.groovy.gtpl* - the template source file for entity classes
+
+Each of these files behaves in the same way as in a project template, but there are a few subtleties. Consider the template source file for entities:
+
+    package ${pkg}
+
+    import grails.persistence.Entity
+
+    @Entity(group="${parentGroup}", version="${parentVersion}")
+    class ${cls} {
+        String name
+    }
+
+This references several parameters: `pkg`, `cls`, `parentGroup` and `parentVersion`. Where do these parameters come from? We need to look into the post-install script, lazybones.groovy, to find out:
+
+    import org.apache.commons.io.FileUtils
+    import org.apache.commons.io.FilenameUtils
+
+    import static org.apache.commons.io.FilenameUtils.concat
+
+    def params = [:]
+    params.pkg = ask("Define value for the package: ", null, "package")
+    params.cls = ask("Define value for class name: ", null, "class").capitalize()
+
+    // Pass in parameters from the project template
+    params.parentGroup = parentParams.group
+    params.parentVersion = parentParams.version
+
+    processTemplates("Entity.groovy", params)
+
+    def pkgPath = params.pkg.replace('.' as char, '/' as char)
+    def filename = params.cls + ".groovy"
+    def destFile = new File(projectDir, concat(concat("src/main/groovy", pkgPath), filename))
+    destFile.parentFile.mkdirs()
+
+    FileUtils.moveFile(new File(templateDir, "Entity.groovy"), destFile)
+
+    println "Created new persistence entity ${FilenameUtils.normalize(destFile.path)}"
+
+As you can see, the `pkg` and `cls` parameters are mapped from the return values of two `ask()` calls. This is standard post-install script behaviour. The interesting parameters, `parentGroup` and `parentVersion`, are mapped from something new: the `parentParams` map. This contains any named parameters used by the *parent project template*, i.e. simple-java in this case. Because of this, `parentParams` only exists for sub-templates.
+
+Another novel aspect of the post-install script is the reference to a `templateDir` property in addition to `projectDir`. This is because sub-templates are not unpacked directly in the project directory. Instead, Lazybones unpacks them into the project's .lazybones directory. `templateDir` points to the location of the unpacked sub-template, whereas `projectDir` still points to the root directory of the project created from simple-java. So your sub-template post-install script will typically want to copy or move files from `templateDir` to `projectDir`. The Commons IO classes that all post-install scripts have access to are ideal for this.
+
+With all of the sub-templates files in place, all you need to do is tell the build that the simple-java project template should include the entity sub-template. So open up the build file and add this line to the `lazybones` block:
+
+    lazybones {
+        ...
+        template "simple-java" includes "entity"
+    }
+
+Note how the name of the sub-template excludes the 'subtmpl-' prefix. Now when you package the simple-java project template, the entity sub-template will be included in it, ready for use with Lazybones' `generate` command.
+
+If you want to include multiple sub-templates, just pass extra arguments to `includes()`:
+
+    lazybones {
+        ...
+        template "simple-java" includes "entity", "controller", "view"
+    }
+
+There is one final option available to template authors. What if you want to package the entity, controller, and view template files into a single sub-template package? How would the user be able to specify which type of class he or she wants to generate? The answer is through template qualifiers.
+
+Let's say you have an 'artifact' sub-template that includes Entity.groovy.gtpl, Controller.groovy.gtpl, etc. The user can run the `generate` command like this to determine which artifact type to use:
+
+    lazybones generate artifact::controller
+
+The `::` separates the sub-template name, 'artifact', from the qualifier, 'controller'. In your post-install script, you can access the qualifiers through a `tmplQualifiers` property:
+
+    def artifactTemplate
+    if (cmdQualifiers) {
+        artifactTemplate = cmdQualifiers[0].capitalize() + ".groovy.gtpl"
+    }
+    else {
+        artifactTemplate = ask("Which type of artifact do you want to generate? ", null, "type")
+    }
+
+    // ... process the corresponding template file.
+
+The user can even pass extra qualifiers simply by separating them with `::`:
+
+    lazybones generate artifact::controller::org.example::Book
+
+This is why `cmdQualifiers` is a list. It retains the order that the qualifiers are specified on the command line.
+
+*Note* qualifiers should not be used for general parameterisation such as packages and class names. Think carefully before supporting more than a single qualifier.
 
 ## Post install script in-depth
 
