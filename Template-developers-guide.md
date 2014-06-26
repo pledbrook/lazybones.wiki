@@ -340,8 +340,8 @@ Let's say you have an 'artifact' sub-template that includes Entity.groovy.gtpl, 
 The `::` separates the sub-template name, 'artifact', from the qualifier, 'controller'. In your post-install script, you can access the qualifiers through a `tmplQualifiers` property:
 
     def artifactTemplate
-    if (cmdQualifiers) {
-        artifactTemplate = cmdQualifiers[0].capitalize() + ".groovy.gtpl"
+    if (tmplQualifiers) {
+        artifactTemplate = tmplQualifiers[0].capitalize() + ".groovy.gtpl"
     }
     else {
         artifactTemplate = ask("Which type of artifact do you want to generate? ", null, "type")
@@ -353,7 +353,7 @@ The user can even pass extra qualifiers simply by separating them with `::`:
 
     lazybones generate artifact::controller::org.example::Book
 
-This is why `cmdQualifiers` is a list. It retains the order that the qualifiers are specified on the command line.
+This is why `tmplQualifiers` is a list. It retains the order that the qualifiers are specified on the command line.
 
 *Note* qualifiers should not be used for general parameterisation such as packages and class names. Think carefully before supporting more than a single qualifier.
 
