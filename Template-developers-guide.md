@@ -149,7 +149,7 @@ The packaging tasks aren't often used, so we'll skip over those right now. But i
 
 So if you want execute a task for a particular template, what is `<Name>` in the above tasks? It's derived from the name of the template, which comes from the directory name. In our case, the template name is `simple-java`. To use this name in the Gradle tasks, we simply camel-case it: SimpleJava. Of course, this means your directories should use hyphenated notation rather than camel-case.
 
-Installing the `simple-java` template in the local cache then becomes a simple case of
+Installing the `simple-java` template in the local cache then becomes a case of
 
     ./gradlew installTemplateSimpleJava
 
@@ -158,6 +158,10 @@ which can then be tested with
     lazybones create simple-java 1.0-SNAPSHOT my-java-app -Pgroup=uk.co.cacoethes -Pversion=0.1
 
 Note that you have to specify the version of the template to install, otherwise Lazybones will look up the latest version online and either say the template doesn't exist, or use whatever the latest version is (not your development version).
+
+If the rules for converting between camel-case and hyphenated forms don't suit your template name, for example if you separate numbers with hyphens ('javaee-7'), then you can use hyphens in the task name:
+
+    ./gradlew packageTemplate-javaee-7
 
 Once you're happy with the template, you can publish it to a Bintray repository. To do that, you have to configure the build. If you have a look at `build.gradle`, you'll see this section (+ some comments):
 
@@ -193,6 +197,45 @@ Before you can successfully publish to Bintray, you of course have to have an ac
     ./gradlew publishTemplateSimpleJava
 
 to make it available to all and sundry! Don't forget to go to the Bintray UI in order to finalise the publication. You can also send an inclusion request for your package to `pledbrook/lazybones-templates`. If accepted, your template will automatically appear in the `lazybones list` command.
+
+### Fine-tuning the packaging
+
+(Since version 1.2 of the Gradle plugin)
+
+The packaging process is by default rather dumb. It will include all files and directories in the target template directory except for a few hard-coded exceptions (the VERSION and .retain files for example). That leaves a lot of scope for accidentally including temporary files in the package! To help you avoid that, the plugin allows you to specify a set of extra exclusions using Ant-style paths:
+
+    lazybones {
+        packageExclude "**/*.swp", ".gradle", "build"
+    }
+
+These exclusions apply to all templates. If you want template-specific exclusions, then use the following syntax:
+
+    lazybones {
+        template("simple-java") {     // Template (directory) name
+            packageExclude "**/*.swp", ".settings"
+        }
+    }
+
+Note that the template-specific settings completely override the global ones, so if you want the global ones to apply you will need to repeat them in the template-specific list.
+
+Another potential issue when packaging templates is with file and directory permissions. Lazybones attempts to retain the permissions it finds in the template directory, but these may not be correct on Windows. To compensate for that, the plugin allows you to specify file permissions in the template configuration:
+
+    lazybones {
+        fileMode "755", "gradlew", "**/*.sh"
+    }
+
+The first argument is the Unix-style permission as a string (such as `"600"`, `"755"` and so on), and the rest are a list of Ant-style patterns representing the files and directories that the permission string should apply to. You can have multiple `fileMode()` entries, although ideally you should only have one per file mode.
+
+As with package exclusions, you can also specify file modes on a per-template basis:
+
+    lazybones {
+        template("simple-java") {
+            fileMode "600", "secret.properties"
+            fileMode "755, "gradlew", "**/*.sh"
+        }
+    }
+
+Again, the template-specific settings replace the global ones for that particular template.
 
 That's it for the getting started guide. You've created a template, tested it, and finally published it to Bintray. For the rest of the guide we'll look at the template creation in more detail.
 
