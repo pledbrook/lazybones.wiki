@@ -173,6 +173,10 @@ Once you're happy with the template, you can publish it to a Bintray repository.
         repositoryName = "<account>/<repo>"             // e.g. "pledbrook/lazybones-templates"
         repositoryUsername = "your_bintray_username"
         repositoryApiKey = "your_bintray_api_key"
+
+        // These are required for open source packages
+        licenses = ["Apache-2.0"]
+        vcsUrl = "https://github.com/pledbrook/lazybones/tree/master/lazybones-templates"
     }
 
 As you can see, the repository name, username, and API key properties need to be set up properly. You can hard-code the repository name in the build file (just replace `<account>` and `<repo>` appropriately), but the username and API key shouldn't be included in a file that will probably go into version control.
@@ -191,6 +195,8 @@ Of course, put your actual username and key in there! Then update `build.gradle`
     }
 
 So now the repository credentials are being initialised from the (non-SCM-controlled) properties file.
+
+Bintray adds a couple of extra restrictions on publishing if you are using the open source hosting. If that's the case, you will need to add `licenses` and `vcsUrl` properties to the Lazybones configuration block. The assumption here is that all templates in a project are licensed under the same OSS licence and the `vcsUrl` property points to the host source repository for the whole project.
 
 Before you can successfully publish to Bintray, you of course have to have an account. You also have to set up a repository, which you can do through the Bintray web UI. Once that's done, you can run 
 
