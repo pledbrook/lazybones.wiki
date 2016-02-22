@@ -310,6 +310,7 @@ As long as you are using version 1.1 or later of the Lazybones Gradle plugin, it
 
 * Subtemplates are similar to project templates but packaged inside a project template zip
 * A subtemplate can be included in multiple project templates
+* Subtemplates _only_ take effect when the user runs the `lazybones generate` command
 
 Let's say you want to add a subtemplate for generating `@Entity` classes in a project created from the simple-java template we introduced earlier. Your starting point is to create a new directory for the subtemplate:
 
